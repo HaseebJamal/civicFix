@@ -4,9 +4,7 @@ import { useSiteSettings } from "../../context/SiteSettingsContext.jsx";
 
 const Footer = () => {
   const { settings } = useSiteSettings();
-  console.log("Production:", import.meta.env.PROD);
-  console.log("LogoURL:", settings?.logoUrl);
-  console.log("Logo SVG exists:", Boolean(settings?.logoSvg));
+ 
   return (
     <footer className="border-t border-gray-200 bg-white">
       <div className="mx-auto max-w-7xl px-6 py-12 md:px-8">
@@ -41,9 +39,7 @@ const Footer = () => {
 
               {settings.siteName}
             </NavLink>
-            console.log("Production:", import.meta.env.PROD);
-            console.log("LogoURL:", settings.logoUrl); console.log("Logo
-            SVGexists:", Boolean(settings.logoSvg));
+           
             <p className="mt-3 max-w-xs text-sm leading-6 text-gray-600">
               {settings.tagline} Helping citizens report civic issues and build
               stronger communities.
