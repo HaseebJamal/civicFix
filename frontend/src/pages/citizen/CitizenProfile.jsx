@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import api from "../../api/axios.js";
 import Swal from "sweetalert2";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "../../context/useAuth.js";
 import CitizenReports from "./CitizenReports.jsx";
 
 const PROFILE_ENDPOINT = "/users/me";
@@ -57,8 +57,7 @@ export const CitizenProfile = () => {
 
   const profileImageRef = useRef(null);
   const coverImageRef = useRef(null);
-  const profilePreviewRef = useRef(null);
-  const coverPreviewRef = useRef(null);
+  const previewUrls = useRef({ profileImage: null, coverImage: null });
 
   const applyProfile = useCallback((profile) => {
     if (
@@ -159,18 +158,16 @@ export const CitizenProfile = () => {
   }, [isLoading]);
 
   useEffect(() => {
+    const previews = previewUrls.current;
     return () => {
-      if (profilePreviewRef.current) {
-        URL.revokeObjectURL(profilePreviewRef.current);
-      }
-
-      if (coverPreviewRef.current) {
-        URL.revokeObjectURL(coverPreviewRef.current);
+      for (const field of Object.keys(previews)) {
+        if (previews[field]) URL.revokeObjectURL(previews[field]);
+        previews[field] = null;
       }
     };
   }, []);
 
-  const uploadImage = async (fieldName, file) => {
+  const uploadImage = async (fieldName, file, previewUrl) => {
     const isProfileImage = fieldName === "profileImage";
     const setUploading = isProfileImage
       ? setUploadingProfileImage
@@ -195,11 +192,9 @@ export const CitizenProfile = () => {
 
       applyProfile(savedProfile);
 
-      const previewRef = isProfileImage ? profilePreviewRef : coverPreviewRef;
-
-      if (previewRef.current) {
-        URL.revokeObjectURL(previewRef.current);
-        previewRef.current = null;
+      if (previewUrls.current[fieldName] === previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+        previewUrls.current[fieldName] = null;
       }
     } catch (err) {
       console.error("Image upload error:", err);
@@ -257,23 +252,22 @@ export const CitizenProfile = () => {
     }
 
     const isProfileImage = imageType === "profileImage";
-    const previewRef = isProfileImage ? profilePreviewRef : coverPreviewRef;
-
-    if (previewRef.current) {
-      URL.revokeObjectURL(previewRef.current);
+    if (previewUrls.current[imageType]) {
+      URL.revokeObjectURL(previewUrls.current[imageType]);
     }
 
-    previewRef.current = URL.createObjectURL(file);
+    const previewUrl = URL.createObjectURL(file);
+    previewUrls.current[imageType] = previewUrl;
 
     if (isProfileImage) {
-      setUpdateProfileImage(previewRef.current);
+      setUpdateProfileImage(previewUrl);
       setShowProfileMenu(false);
     } else {
-      setUpdateCoverImage(previewRef.current);
+      setUpdateCoverImage(previewUrl);
     }
 
     setError("");
-    void uploadImage(imageType, file);
+    void uploadImage(imageType, file, previewUrl);
   };
 
   const handleSubmit = async (event) => {

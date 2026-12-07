@@ -167,53 +167,59 @@ export const WardReportManagement = () => {
   const [updatingReportId, setUpdatingReportId] = useState(null);
   const assignedWardId = useRef(null);
 
-  const fetchReports = useCallback(async (showRefreshLoader = false) => {
-    try {
-      if (showRefreshLoader) {
-        setRefreshing(true);
-      } else {
-        setLoading(true);
-      }
+  const loadReports = useCallback(() => {
+    return api.get("/wards/my-ward")
+      .then(async (wardResponse) => {
+        const ward = wardResponse?.data?.data;
 
-      setError("");
+        if (!ward?.id) {
+          assignedWardId.current = null;
+          setReports([]);
+          setError("No ward is assigned to your account. Contact a superadmin.");
+          return;
+        }
 
-      const wardResponse = await api.get("/wards/my-ward");
-      const ward = wardResponse?.data?.data;
+        assignedWardId.current = String(ward.id);
+        const response = await api.get(`/reports/ward/${ward.id}`);
 
-      if (!ward?.id) {
+        const data = normalizeReports(response);
+
+        setReports(data);
+      })
+      .catch((err) => {
+        console.error("Failed to fetch ward reports:", err);
+
         assignedWardId.current = null;
         setReports([]);
-        setError("No ward is assigned to your account. Contact a superadmin.");
-        return;
-      }
-
-      assignedWardId.current = String(ward.id);
-      const response = await api.get(`/reports/ward/${ward.id}`);
-
-      const data = normalizeReports(response);
-
-      setReports(data);
-    } catch (err) {
-      console.error("Failed to fetch ward reports:", err);
-
-      assignedWardId.current = null;
-      setReports([]);
-      setSelectedReport(null);
-      setError(
-        err?.response?.status === 404
-          ? "No ward is assigned to your account. Contact a superadmin."
-          : err?.response?.data?.message ||
-          "Unable to load reports assigned to your ward.",
-      );
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
+        setSelectedReport(null);
+        setError(
+          err?.response?.status === 404
+            ? "No ward is assigned to your account. Contact a superadmin."
+            : err?.response?.data?.message ||
+            "Unable to load reports assigned to your ward.",
+        );
+      })
+      .finally(() => {
+        setLoading(false);
+        setRefreshing(false);
+      });
   }, []);
+
+  const fetchReports = useCallback((showRefreshLoader = false) => {
+    if (showRefreshLoader) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+    }
+
+    setError("");
+
+    return loadReports();
+  }, [loadReports]);
 
  
 useEffect(() => {
-  fetchReports();
+  loadReports();
 
   const handleReportChange = (payload) => {
     console.log("[WARD] Socket event received:", payload);
@@ -236,7 +242,7 @@ useEffect(() => {
     socket.off("REPORT_STATUS_UPDATED", handleReportChange);
     socket.off("REPORT_DELETED", handleReportChange);
   };
-}, [fetchReports]);
+}, [loadReports, fetchReports]);
 
   const filteredReports = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();

@@ -1,8 +1,7 @@
 import { useContextHook } from "../../context/useContextHook";
 import { useNavigate } from "react-router-dom";
-const HeroSection = ({ pageData }) => {
+const HeroSection = () => {
   const useHeroContext = useContextHook();
-  const hero = pageData || useHeroContext;
   const navigate = useNavigate();
   return (
     <>

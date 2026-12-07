@@ -203,7 +203,24 @@ export function Verification() {
   const [reason, setReason] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
 
-  const fetchUsers = useCallback(async (refresh = false) => {
+  const loadUsers = useCallback(() => {
+    return api.get(USERS_ENDPOINT)
+      .then((response) => {
+        setUsers(getUsersList(response));
+      })
+      .catch((err) => {
+        setError(
+          err?.response?.data?.message ||
+            "Unable to load users. Check the users endpoint and your permissions.",
+        );
+      })
+      .finally(() => {
+        setLoading(false);
+        setRefreshing(false);
+      });
+  }, []);
+
+  const fetchUsers = useCallback((refresh = false) => {
     if (refresh) {
       setRefreshing(true);
     } else {
@@ -212,23 +229,12 @@ export function Verification() {
 
     setError("");
 
-    try {
-      const response = await api.get(USERS_ENDPOINT);
-      setUsers(getUsersList(response));
-    } catch (err) {
-      setError(
-        err?.response?.data?.message ||
-          "Unable to load users. Check the users endpoint and your permissions.",
-      );
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
+    return loadUsers();
+  }, [loadUsers]);
 
   useEffect(() => {
-    fetchUsers();
-  }, [fetchUsers]);
+    loadUsers();
+  }, [loadUsers]);
 
   const stats = useMemo(() => {
     const eligibleUsers = users.filter(isVerifiableOfficial);
@@ -290,9 +296,6 @@ export function Verification() {
     safePage * PAGE_SIZE,
   );
 
-  useEffect(() => {
-    setPage(1);
-  }, [search, statusFilter, roleFilter]);
 
   const openAction = (user, type) => {
     setActionUser(user);
@@ -508,7 +511,11 @@ export function Verification() {
               <input
                 type="search"
                 value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setSearch(value);
+                  if (value !== search) setPage(1);
+                }}
                 placeholder="Search name, email, phone, ID..."
                 className={`${inputClass} pl-10`}
               />
@@ -516,7 +523,11 @@ export function Verification() {
 
             <select
               value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value)}
+              onChange={(event) => {
+                const value = event.target.value;
+                setStatusFilter(value);
+                if (value !== statusFilter) setPage(1);
+              }}
               className={inputClass}
               aria-label="Filter by verification status"
             >
@@ -528,7 +539,11 @@ export function Verification() {
 
             <select
               value={roleFilter}
-              onChange={(event) => setRoleFilter(event.target.value)}
+              onChange={(event) => {
+                const value = event.target.value;
+                setRoleFilter(value);
+                if (value !== roleFilter) setPage(1);
+              }}
               className={inputClass}
               aria-label="Filter by account role"
             >

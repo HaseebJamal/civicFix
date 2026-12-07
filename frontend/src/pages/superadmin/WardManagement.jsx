@@ -344,19 +344,9 @@ export function WardManagement() {
 
   useEffect(() => {
     const query = locationSearch.trim();
-    if (selectedLocation && query === selectedLocation.name) {
-      setLocationResults([]);
-      setLocationSearchLoading(false);
-      setLocationSearchError("");
-      return undefined;
-    }
+    if (selectedLocation && query === selectedLocation.name) return undefined;
 
-    if (query.length < 3) {
-      setLocationResults([]);
-      setLocationSearchLoading(false);
-      setLocationSearchError("");
-      return undefined;
-    }
+    if (query.length < 3) return undefined;
 
     const controller = new AbortController();
     const timeoutId = window.setTimeout(async () => {
@@ -580,6 +570,7 @@ export function WardManagement() {
     setLocationResults([]);
     setSelectedLocation(null);
     setLocationSearchError("");
+    setLocationSearchLoading(false);
     setForm({
       ward_name: "",
       description: "",
@@ -605,6 +596,7 @@ export function WardManagement() {
         : null,
     );
     setLocationSearchError("");
+    setLocationSearchLoading(false);
 
     setForm({
       ward_name: ward.ward_name || ward.name || "",
@@ -771,6 +763,7 @@ export function WardManagement() {
     setLocationSearch(location.name);
     setLocationResults([]);
     setLocationSearchError("");
+    setLocationSearchLoading(false);
     setForm((previous) => ({
       ...previous,
       boundary_geojson: "",
@@ -1339,6 +1332,11 @@ export function WardManagement() {
                       const value = event.target.value;
                       setLocationSearch(value);
                       setSelectedLocation(null);
+                      if (value.trim().length < 3) {
+                        setLocationResults([]);
+                        setLocationSearchLoading(false);
+                        setLocationSearchError("");
+                      }
                       setForm((previous) => ({
                         ...previous,
                         boundary_geojson: "",

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
-import { useAuth } from "./context/AuthContext";
+import { useAuth } from "./context/useAuth.js";
 import { socket, socketUrl } from "./socket/socket.js";
 // Public Pages
 import PublicLayout from "./components/layouts/PublicLayout";
@@ -19,7 +19,7 @@ import VerifyOtp from "./pages/auth/verifyOtp";
 import SetNewPassword from "./pages/auth/SetNewPassword";
 // citizen pages
 import CitizenDashboard from "./pages/citizen/CitizenDashboard";
-import { HeroProvider } from "./context/useContextHook";
+import { HeroProvider } from "./context/HeroProvider.jsx";
 import { SettingsProvider } from "./context/settingsContext.jsx";
 import { CitizenProfile } from "./pages/citizen/CitizenProfile";
 import { TrendingReports } from "./pages/reports/TrendingReports";

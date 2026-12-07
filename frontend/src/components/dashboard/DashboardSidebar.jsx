@@ -11,7 +11,7 @@ import {
   LayoutDashboard,
 } from "lucide-react";
 import api from "../../api/axios";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "../../context/useAuth.js";
 
 const getImageUrl = (imagePath) => {
   if (typeof imagePath !== "string" || !imagePath.trim()) {
@@ -38,6 +38,28 @@ const getImageUrl = (imagePath) => {
     return "";
   }
 };
+
+const HamburgerIcon = ({ mobileOpen }) => (
+  <span className="relative block h-5 w-5 shrink-0" aria-hidden="true">
+    <span
+      className={`absolute left-0 top-1/2 block h-[2px] w-5 rounded-full bg-current transition-transform duration-200 ${
+        mobileOpen ? "rotate-45" : "-translate-y-[6px]"
+      }`}
+    />
+
+    <span
+      className={`absolute left-0 top-1/2 block h-[2px] w-5 rounded-full bg-current transition-opacity duration-200 ${
+        mobileOpen ? "opacity-0" : "opacity-100"
+      }`}
+    />
+
+    <span
+      className={`absolute left-0 top-1/2 block h-[2px] w-5 rounded-full bg-current transition-transform duration-200 ${
+        mobileOpen ? "-rotate-45" : "translate-y-[6px]"
+      }`}
+    />
+  </span>
+);
 
 const DashboardSidebar = () => {
   const { user, logout } = useAuth();
@@ -165,33 +187,7 @@ lling
     }`;
     
 
-  /*
-   * CSS hamburger icon.
-   *
-   * No SVG / Lucide icon is used here.
-   * This prevents the SVG from affecting responsive layout.
-   */
-  const HamburgerIcon = () => (
-    <span className="relative block h-5 w-5 shrink-0" aria-hidden="true">
-      <span
-        className={`absolute left-0 top-1/2 block h-[2px] w-5 rounded-full bg-current transition-transform duration-200 ${
-          mobileOpen ? "rotate-45" : "-translate-y-[6px]"
-        }`}
-      />
 
-      <span
-        className={`absolute left-0 top-1/2 block h-[2px] w-5 rounded-full bg-current transition-opacity duration-200 ${
-          mobileOpen ? "opacity-0" : "opacity-100"
-        }`}
-      />
-
-      <span
-        className={`absolute left-0 top-1/2 block h-[2px] w-5 rounded-full bg-current transition-transform duration-200 ${
-          mobileOpen ? "-rotate-45" : "translate-y-[6px]"
-        }`}
-      />
-    </span>
-  );
 
   /*
    * Profile section
@@ -375,7 +371,7 @@ lling
     md:hidden
   "
       >
-        <HamburgerIcon />
+        <HamburgerIcon mobileOpen={mobileOpen} />
       </button>
 
       {/* =========================================================

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   Ban,
-  CalendarDays,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -17,7 +16,6 @@ import {
   Trash2,
   UserRound,
   UserRoundCheck,
-  UserCog,
   X,
   Image as ImageIcon,
   ExternalLink,
@@ -545,7 +543,7 @@ export function ReportManagement() {
   const [assignmentOfficialId, setAssignmentOfficialId] = useState("");
   const [assignmentLoading, setAssignmentLoading] = useState(false);
   const [assignmentError, setAssignmentError] = useState("");
-  const [officialsLoading, setOfficialsLoading] = useState(false);
+  const [officialsLoading, setOfficialsLoading] = useState(true);
 
   const [deleteReport, setDeleteReport] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
@@ -553,9 +551,26 @@ export function ReportManagement() {
   const [deletePassword, setDeletePassword] = useState("");
   const [deletionReason, setDeletionReason] = useState("");
   const [mapReport, setMapReport] = useState(null);
-  const { connectionStatus } = useSocket(true);
+  useSocket(true);
 
-  const fetchReports = useCallback(async (refresh = false) => {
+  const loadReports = useCallback(() => {
+    return api.get(REPORTS_ENDPOINT)
+      .then((response) => {
+        setReports(getList(response, ["reports"]));
+      })
+      .catch((err) => {
+        setError(
+          err?.response?.data?.message ||
+            "Unable to load reports. Check your backend endpoint and permissions.",
+        );
+      })
+      .finally(() => {
+        setLoading(false);
+        setRefreshing(false);
+      });
+  }, []);
+
+  const fetchReports = useCallback((refresh = false) => {
     if (refresh) {
       setRefreshing(true);
     } else {
@@ -564,68 +579,61 @@ export function ReportManagement() {
 
     setError("");
 
-    try {
-      const response = await api.get(REPORTS_ENDPOINT);
-      setReports(getList(response, ["reports"]));
-    } catch (err) {
-      setError(
-        err?.response?.data?.message ||
-          "Unable to load reports. Check your backend endpoint and permissions.",
-      );
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
+    return loadReports();
+  }, [loadReports]);
 
-  const fetchOfficials = useCallback(async () => {
-    setOfficialsLoading(true);
-
-    const [officialsResult, wardsResult] = await Promise.allSettled([
+  const loadOfficials = useCallback(() => {
+    return Promise.allSettled([
       api.get(OFFICIALS_ENDPOINT),
       api.get("/wards"),
-    ]);
+    ]).then(([officialsResult, wardsResult]) => {
+      const errors = [];
+      if (officialsResult.status === "fulfilled") {
+        const list = getList(officialsResult.value, ["users", "officials"]);
+        setOfficials(list.filter(isWardOfficial));
+      } else {
+        setOfficials([]);
+        errors.push(
+          `Unable to load ward officials: ${
+            officialsResult.reason?.response?.data?.message ||
+            "check the users endpoint and permissions."
+          }`,
+        );
+      }
 
-    const errors = [];
-    if (officialsResult.status === "fulfilled") {
-      const list = getList(officialsResult.value, ["users", "officials"]);
-      setOfficials(list.filter(isWardOfficial));
-    } else {
-      setOfficials([]);
-      errors.push(
-        `Unable to load ward officials: ${
-          officialsResult.reason?.response?.data?.message ||
-          "check the users endpoint and permissions."
-        }`,
-      );
-    }
+      if (wardsResult.status === "fulfilled") {
+        setWards(getList(wardsResult.value, ["wards"]));
+      } else {
+        setWards([]);
+        errors.push(
+          `Unable to load wards: ${
+            wardsResult.reason?.response?.data?.message ||
+            "check the wards endpoint and permissions."
+          }`,
+        );
+      }
 
-    if (wardsResult.status === "fulfilled") {
-      setWards(getList(wardsResult.value, ["wards"]));
-    } else {
-      setWards([]);
-      errors.push(
-        `Unable to load wards: ${
-          wardsResult.reason?.response?.data?.message ||
-          "check the wards endpoint and permissions."
-        }`,
-      );
-    }
+      if (errors.length > 0) {
+        setNotice({
+          type: "error",
+          message: errors.join(" "),
+        });
+      }
 
-    if (errors.length > 0) {
-      setNotice({
-        type: "error",
-        message: errors.join(" "),
-      });
-    }
-
-    setOfficialsLoading(false);
+      setOfficialsLoading(false);
+    });
   }, []);
 
+  const fetchOfficials = useCallback(() => {
+    setOfficialsLoading(true);
+
+    return loadOfficials();
+  }, [loadOfficials]);
+
   useEffect(() => {
-    fetchReports();
-    fetchOfficials();
-  }, [fetchReports, fetchOfficials]);
+    loadReports();
+    loadOfficials();
+  }, [loadReports, loadOfficials]);
 useEffect(() => {
   const handleReportChange = (report) => {
     console.log(
@@ -741,9 +749,6 @@ useEffect(() => {
     safePage * PAGE_SIZE,
   );
 
-  useEffect(() => {
-    setPage(1);
-  }, [search, statusFilter, categoryFilter, priorityFilter]);
 
   const updateReportLocally = (reportId, updates) => {
     const matches = (report) => String(getId(report)) === String(reportId);
@@ -1087,7 +1092,11 @@ useEffect(() => {
               <input
                 type="search"
                 value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setSearch(value);
+                  if (value !== search) setPage(1);
+                }}
                 placeholder="Search title, ID, citizen, city..."
                 className={`${inputClass} pl-10`}
               />
@@ -1095,7 +1104,11 @@ useEffect(() => {
 
             <select
               value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value)}
+              onChange={(event) => {
+                const value = event.target.value;
+                setStatusFilter(value);
+                if (value !== statusFilter) setPage(1);
+              }}
               className={inputClass}
               aria-label="Filter reports by status"
             >
@@ -1109,7 +1122,11 @@ useEffect(() => {
 
             <select
               value={categoryFilter}
-              onChange={(event) => setCategoryFilter(event.target.value)}
+              onChange={(event) => {
+                const value = event.target.value;
+                setCategoryFilter(value);
+                if (value !== categoryFilter) setPage(1);
+              }}
               className={inputClass}
               aria-label="Filter reports by category"
             >
@@ -1123,7 +1140,11 @@ useEffect(() => {
 
             <select
               value={priorityFilter}
-              onChange={(event) => setPriorityFilter(event.target.value)}
+              onChange={(event) => {
+                const value = event.target.value;
+                setPriorityFilter(value);
+                if (value !== priorityFilter) setPage(1);
+              }}
               className={inputClass}
               aria-label="Filter reports by priority"
             >

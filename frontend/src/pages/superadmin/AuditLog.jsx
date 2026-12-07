@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Activity,
   Search,
@@ -119,38 +119,42 @@ export const AuditLog = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const fetchAuditLogs = async () => {
-    try {
-      setLoading(true);
-      setError("");
+  const loadAuditLogs = useCallback(() => {
+    return api.get("/audit-logs")
+      .then((response) => {
 
-      // Update this endpoint to match your backend audit-log route.
-      const response = await api.get("/audit-logs");
+        const payload = response.data?.data ?? response.data;
 
-      const payload = response.data?.data ?? response.data;
+        const records = Array.isArray(payload)
+          ? payload
+          : (payload?.logs ??
+            payload?.auditLogs ??
+            payload?.audit_logs ??
+            payload?.records ??
+            []);
 
-      const records = Array.isArray(payload)
-        ? payload
-        : (payload?.logs ??
-          payload?.auditLogs ??
-          payload?.audit_logs ??
-          payload?.records ??
-          []);
+        setLogs(records);
+      })
+      .catch((err) => {
+        setError(
+          err.response?.data?.message ||
+            "Audit logs load nahi ho sake. Backend endpoint check karein.",
+        );
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  }, []);
 
-      setLogs(records);
-    } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          "Audit logs load nahi ho sake. Backend endpoint check karein.",
-      );
-    } finally {
-      setLoading(false);
-    }
+  const fetchAuditLogs = () => {
+    setLoading(true);
+    setError("");
+    return loadAuditLogs();
   };
 
   useEffect(() => {
-    fetchAuditLogs();
-  }, []);
+    loadAuditLogs();
+  }, [loadAuditLogs]);
 
   const actionTypes = useMemo(() => {
     return [...new Set(logs.map((log) => getActionLabel(log)).filter(Boolean))];
@@ -187,9 +191,6 @@ export const AuditLog = () => {
     currentPage * PAGE_SIZE,
   );
 
-  useEffect(() => {
-    setPage(1);
-  }, [search, actionFilter]);
 
   const stats = useMemo(() => {
     const verified = logs.filter((log) =>
@@ -316,7 +317,11 @@ export const AuditLog = () => {
                 <input
                   type="text"
                   value={search}
-                  onChange={(event) => setSearch(event.target.value)}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setSearch(value);
+                    if (value !== search) setPage(1);
+                  }}
                   placeholder="Search activities..."
                   className="w-full rounded-lg border border-gray-200 py-2.5 pl-10 pr-3 text-sm outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-100 sm:w-64"
                 />
@@ -324,7 +329,11 @@ export const AuditLog = () => {
 
               <select
                 value={actionFilter}
-                onChange={(event) => setActionFilter(event.target.value)}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setActionFilter(value);
+                  if (value !== actionFilter) setPage(1);
+                }}
                 className="rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"
               >
                 <option value="all">All Actions</option>

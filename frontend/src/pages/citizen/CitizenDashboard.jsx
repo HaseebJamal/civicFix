@@ -1,5 +1,4 @@
 import { Feed } from "../reports/Feed.jsx";
-import MapView from "../../components/common/MapView";
 const CitizenDashboard = () => {
   return (
     <div className="w-full space-y-6">

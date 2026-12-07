@@ -9,7 +9,6 @@ import {
   RefreshCw,
   Eye,
   CheckCircle2,
-  XCircle,
   Ban,
   ChevronLeft,
   ChevronRight,
@@ -162,7 +161,24 @@ export const UserManagement = () => {
   const [pendingAction, setPendingAction] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
 
-  const fetchUsers = useCallback(async (isRefresh = false) => {
+  const loadUsers = useCallback(() => {
+    return api.get(USER_ENDPOINT)
+      .then((response) => {
+        setUsers(getUsersFromResponse(response));
+      })
+      .catch((err) => {
+        setError(
+          err?.response?.data?.message ||
+            "Unable to load users. Please check your connection and permissions."
+        );
+      })
+      .finally(() => {
+        setLoading(false);
+        setRefreshing(false);
+      });
+  }, []);
+
+  const fetchUsers = useCallback((isRefresh = false) => {
     if (isRefresh) {
       setRefreshing(true);
     } else {
@@ -171,23 +187,12 @@ export const UserManagement = () => {
 
     setError("");
 
-    try {
-      const response = await api.get(USER_ENDPOINT);
-      setUsers(getUsersFromResponse(response));
-    } catch (err) {
-      setError(
-        err?.response?.data?.message ||
-          "Unable to load users. Please check your connection and permissions."
-      );
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
+    return loadUsers();
+  }, [loadUsers]);
 
   useEffect(() => {
-    fetchUsers();
-  }, [fetchUsers]);
+    loadUsers();
+  }, [loadUsers]);
 
   const stats = useMemo(() => {
     return users.reduce(
@@ -247,9 +252,6 @@ export const UserManagement = () => {
     safePage * PAGE_SIZE
   );
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [search, roleFilter, statusFilter]);
 
   const updateUserLocally = (userId, updates) => {
     setUsers((previous) =>
@@ -459,7 +461,11 @@ export const UserManagement = () => {
               <input
                 type="search"
                 value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setSearch(value);
+                  if (value !== search) setCurrentPage(1);
+                }}
                 placeholder="Search name, email, phone, CNIC, or ID..."
                 className="w-full rounded-xl border border-gray-200 bg-white py-3 pl-10 pr-4 text-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
               />
@@ -467,7 +473,11 @@ export const UserManagement = () => {
 
             <select
               value={roleFilter}
-              onChange={(event) => setRoleFilter(event.target.value)}
+              onChange={(event) => {
+                const value = event.target.value;
+                setRoleFilter(value);
+                if (value !== roleFilter) setCurrentPage(1);
+              }}
               className="rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm text-gray-700 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
               aria-label="Filter by role"
             >
@@ -481,7 +491,11 @@ export const UserManagement = () => {
 
             <select
               value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value)}
+              onChange={(event) => {
+                const value = event.target.value;
+                setStatusFilter(value);
+                if (value !== statusFilter) setCurrentPage(1);
+              }}
               className="rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm text-gray-700 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
               aria-label="Filter by account status"
             >

@@ -65,13 +65,8 @@ const getDisplayName = (user) =>
   user?.user_name ||
   user?.full_name ||
   "Citizen";
-const Avatar = ({ image, name, size = "h-11 w-11" }) => {
+const AvatarImage = ({ imageUrl, name, size = "h-11 w-11" }) => {
   const [failed, setFailed] = useState(false);
-  const imageUrl = getImageUrl(image);
-
-  useEffect(() => {
-    setFailed(false);
-  }, [imageUrl]);
 
   return (
     <div
@@ -93,6 +88,11 @@ const Avatar = ({ image, name, size = "h-11 w-11" }) => {
   );
 };
 
+const Avatar = ({ image, ...props }) => {
+  const imageUrl = getImageUrl(image);
+  return <AvatarImage key={imageUrl} imageUrl={imageUrl} {...props} />;
+};
+
 export const CitizenReports = () => {
   const [reports, setReports] = useState([]);
   const [error, setError] = useState("");
@@ -106,30 +106,35 @@ export const CitizenReports = () => {
   const [actionLoading, setActionLoading] = useState({});
 
   // GET /reports/my
-  const fetchReports = useCallback(async (showLoading = true) => {
-    if (showLoading) setLoading(true);
+  const loadReports = useCallback((showLoading = true) => {
+    return api.get("/reports/my")
+      .then((response) => {
+        const data = response.data?.data;
 
-    try {
-      const response = await api.get("/reports/my");
-      const data = response.data?.data;
+        if (!Array.isArray(data)) {
+          throw new Error("Unexpected reports API response.");
+        }
 
-      if (!Array.isArray(data)) {
-        throw new Error("Unexpected reports API response.");
-      }
-
-      setReports(data);
-      setError("");
-    } catch (err) {
-      console.error("Unable to fetch reports:", err);
-      setError(getErrorMessage(err, "Unable to fetch reports."));
-    } finally {
-      if (showLoading) setLoading(false);
-    }
+        setReports(data);
+        setError("");
+      })
+      .catch((err) => {
+        console.error("Unable to fetch reports:", err);
+        setError(getErrorMessage(err, "Unable to fetch reports."));
+      })
+      .finally(() => {
+        if (showLoading) setLoading(false);
+      });
   }, []);
 
+  const fetchReports = useCallback((showLoading = true) => {
+    if (showLoading) setLoading(true);
+    return loadReports(showLoading);
+  }, [loadReports]);
+
   useEffect(() => {
-    fetchReports();
-  }, [fetchReports]);
+    loadReports();
+  }, [loadReports]);
 
   // Load comments. Used by both initial load and Retry.
   const loadComments = async (reportId) => {

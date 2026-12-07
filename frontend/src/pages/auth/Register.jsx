@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import api from "../../api/axios.js";
-import { useAuth } from "../../context/AuthContext.jsx";
+import { useAuth } from "../../context/useAuth.js";
 const Register = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [validatePhoneNumber, setValidatePhoneNumber] = useState("");

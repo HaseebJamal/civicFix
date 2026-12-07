@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import api from "../../api/axios";
 import { ReportModel } from "../../components/reports/ReportModel";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "../../context/useAuth.js";
 import { socket } from "../../socket/socket.js";
 import { useSocket } from "../../hooks/useSocket.js";
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
@@ -49,7 +49,7 @@ export const Feed = () => {
   const [commentDrafts, setCommentDrafts] = useState({});
   const [commentLoading, setCommentLoading] = useState({});
   const [actionLoading, setActionLoading] = useState({});
-const { connectionStatus } = useSocket(true);
+useSocket(true);
 
 const fetchReports = useCallback(async ({ background = false } = {}) => {
   try {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   FileText,
   Clock3,
@@ -20,62 +20,60 @@ export const WardOfficialDashboard = () => {
   const [error, setError] = useState("");
   const [assignedWard, setAssignedWard] = useState(null);
 
-  const fetchWardReports = async () => {
-    try {
-      setLoading(true);
-      setError("");
+  const loadWardReports = useCallback(() => {
+    return api.get("/wards/my-ward")
+      .catch((err) => {
+          if (err.response?.status === 404) return null;
+          throw err;
+      })
+      .then(async (wardResponse) => {
+        const ward = wardResponse?.data?.data;
+        const wardId = ward?.id;
 
-      let wardResponse;
-      try {
-        wardResponse = await api.get("/wards/my-ward");
-      } catch (err) {
-        if (err.response?.status === 404) {
+        if (!wardId) {
           setAssignedWard(null);
           setReports([]);
           return;
         }
-        throw err;
-      }
 
-      const ward = wardResponse?.data?.data;
-      const wardId = ward?.id;
+        setAssignedWard(ward);
+        const response = await api.get(`/reports/ward/${wardId}`);
 
-      if (!wardId) {
-        setAssignedWard(null);
-        setReports([]);
-        return;
-      }
+        const data = response?.data;
 
-      setAssignedWard(ward);
-      const response = await api.get(`/reports/ward/${wardId}`);
+        const wardReports = Array.isArray(data?.data)
+          ? data.data
+          : Array.isArray(data?.data?.reports)
+            ? data.data.reports
+            : [];
 
-      const data = response?.data;
+        setReports(wardReports);
+      })
+      .catch((err) => {
+        console.error(
+          "Failed to fetch ward reports:",
+          err.response?.data || err.message
+        );
 
-      const wardReports = Array.isArray(data?.data)
-        ? data.data
-        : Array.isArray(data?.data?.reports)
-          ? data.data.reports
-          : [];
+        setError(
+          err.response?.data?.message ||
+            err.message ||
+            "Unable to load ward reports."
+        );
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  }, []);
 
-      setReports(wardReports);
-    } catch (err) {
-      console.error(
-        "Failed to fetch ward reports:",
-        err.response?.data || err.message
-      );
-
-      setError(
-        err.response?.data?.message ||
-          err.message ||
-          "Unable to load ward reports."
-      );
-    } finally {
-      setLoading(false);
-    }
+  const fetchWardReports = () => {
+    setLoading(true);
+    setError("");
+    return loadWardReports();
   };
 
   useEffect(() => {
-    fetchWardReports();
+    loadWardReports();
 
     const handleNewReport = (payload) => {
       const report = payload?.report ?? payload;
@@ -132,7 +130,7 @@ export const WardOfficialDashboard = () => {
       socket.off("REPORT_STATUS_UPDATED", handleStatusUpdate);
       socket.off("REPORT_DELETED", handleDeleted);
     };
-  }, []);
+  }, [loadWardReports]);
 
   const statistics = useMemo(() => {
     return {

@@ -11,7 +11,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { useAuth } from "../../context/AuthContext.jsx";
+import { useAuth } from "../../context/useAuth.js";
 import { useSiteSettings } from "../../context/SiteSettingsContext.jsx";
 // import { siteAssetUrl } from "../../utils/siteAssetUrl.js";
 

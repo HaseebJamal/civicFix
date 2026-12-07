@@ -61,33 +61,39 @@ console.log("Socket status:", connectionStatus);
 console.log("Socket connected:", socket.connected);
 
   // Fetch trending reports
-  const fetchTrendingReport = useCallback(async () => {
-    try {
-      setError("");
+  const loadTrendingReports = useCallback(() => {
+    return api.get("/reports/trending")
+      .then((response) => {
+        const responseData = getResponseArray(response);
 
-      const response = await api.get("/reports/trending");
-      const responseData = getResponseArray(response);
+        setTrendingReports(responseData);
+      })
+      .catch((error) => {
+        console.error(
+          "Unable to fetch trending reports:",
+          error?.response?.data || error,
+        );
 
-      setTrendingReports(responseData);
-    } catch (error) {
-      console.error(
-        "Unable to fetch trending reports:",
-        error?.response?.data || error,
-      );
-
-      setError(
-        error?.response?.data?.message || "Unable to fetch trending reports.",
-      );
-    } finally {
-      setLoading(false);
-    }
+        setError(
+          error?.response?.data?.message || "Unable to fetch trending reports.",
+        );
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   }, []);
+
+  const fetchTrendingReport = useCallback(() => {
+    setError("");
+
+    return loadTrendingReports();
+  }, [loadTrendingReports]);
 
 
   // Initial fetch
   useEffect(() => {
-    fetchTrendingReport();
-  }, [fetchTrendingReport]);
+    loadTrendingReports();
+  }, [loadTrendingReports]);
 
   // Real-time report updates
   useEffect(() => {
@@ -427,7 +433,7 @@ console.log("Socket connected:", socket.connected);
                       <button
                         type="button"
                         onClick={() => handleUpvote(item)}
-                        disabled={upvotingIds.includes(item.id)}
+                        disabled={isUpvoting}
                         className={`flex items-center gap-2 rounded-lg px-2 py-2 transition disabled:cursor-wait disabled:opacity-60 ${
                           item.has_upvoted === true ||
                           item.has_upvoted === "true"
